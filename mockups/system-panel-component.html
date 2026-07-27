@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SYSTEM PANEL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,300;0,400;0,500;0,600;1,600&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --sys-core:#ffffff; --sys-magenta-hot:#f5d0fe; --sys-magenta:#d946ef; --sys-magenta-deep:#a21caf;
+  --sys-violet:#7c3aed; --sys-violet-deep:#4c1d95; --sys-cyan:#9beaff; --sys-cyan-dim:rgba(155,234,255,.55);
+  --sys-red:#f43f5e; --sys-bg:rgba(10,5,24,.84);
+  --sys-glow-tight:0 0 4px var(--sys-core); --sys-glow-mid:0 0 14px var(--sys-magenta); --sys-glow-text:0 0 8px var(--sys-cyan-dim);
+  --i:1;
+}
+*{box-sizing:border-box} html,body{margin:0;height:100%}
+body{background:#05060c;font-family:'Jost',system-ui,sans-serif;color:var(--sys-cyan);min-height:100%;
+  display:grid;place-items:center;overflow:hidden;
+  background-image:radial-gradient(1200px 700px at 50% 40%,rgba(70,30,120,.22),transparent 62%),
+    repeating-linear-gradient(-24deg,rgba(140,90,220,.05) 0 1px,transparent 1px 60px)}
+.stage{perspective:1400px}
+.panel{position:relative;width:min(860px,92vw);aspect-ratio:16/10;padding:56px 88px;transform-style:preserve-3d}
+.wide-bloom{position:absolute;left:5%;right:5%;height:60px;pointer-events:none;z-index:0;opacity:calc(.6*var(--i));transition:opacity .4s;
+  background:radial-gradient(60% 100% at 50% 50%,rgba(217,70,239,.5),transparent 72%)}
+.wide-bloom.t{top:-26px} .wide-bloom.b{bottom:-26px}
+.backdrop{position:absolute;inset:0;background:var(--sys-bg);backdrop-filter:blur(6px) saturate(1.15);-webkit-backdrop-filter:blur(6px) saturate(1.15);z-index:1;transition:opacity .36s ease .16s}
+.filaments{position:absolute;inset:0;z-index:2;opacity:calc(.28*var(--i));mix-blend-mode:screen;pointer-events:none;animation:breathe 8s ease-in-out infinite;transition:opacity .4s}
+.filaments svg{position:absolute;inset:0;width:100%;height:100%}
+.streaks{position:absolute;inset:0;z-index:2;pointer-events:none;transition:opacity .4s;
+  background:repeating-linear-gradient(-24deg,rgba(200,150,255,.05) 0 1px,transparent 1px 26px);animation:drift 14s linear infinite}
+.circuitry{position:absolute;top:8px;bottom:8px;width:11%;z-index:3;opacity:calc(.9*var(--i));pointer-events:none;transition:opacity .4s}
+.circuitry.l{left:0} .circuitry.r{right:0;transform:scaleX(-1)}
+.circuitry svg{width:100%;height:100%}
+.frame{position:absolute;inset:34px 54px;z-index:4;pointer-events:none}
+.frame svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 6px var(--sys-cyan))}
+.frame path{fill:none;stroke:var(--sys-cyan);stroke-width:1;opacity:.72;stroke-dasharray:2400;stroke-dashoffset:2400;transition:stroke-dashoffset .5s ease .12s}
+.panel.open .frame path{stroke-dashoffset:0}
+.content{position:relative;z-index:5;height:100%}
+.ebar{position:absolute;left:1%;right:1%;height:16px;z-index:8;pointer-events:none;
+  filter:drop-shadow(var(--sys-glow-tight)) drop-shadow(var(--sys-glow-mid));transition:transform .42s cubic-bezier(.16,1,.3,1)}
+.ebar svg{width:100%;height:100%;overflow:visible}
+.ebar.t{top:-8px} .ebar.b{bottom:-8px}
+.spec{position:absolute;top:0;bottom:0;width:14%;z-index:9;pointer-events:none;mix-blend-mode:screen;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);filter:blur(2px);animation:sweep 4s linear infinite}
+.ebar.b .spec{animation-delay:-2s}
+.panel:not(.open) .ebar{transform:translateY(var(--m)) scaleX(.35)}
+.panel:not(.open) .ebar.t{--m:calc(50% + 200px)} .panel:not(.open) .ebar.b{--m:calc(-50% - 200px)}
+.panel.open .ebar{transform:translateY(0) scaleX(1)}
+.panel:not(.open) .backdrop,.panel:not(.open) .filaments,.panel:not(.open) .streaks,.panel:not(.open) .circuitry,.panel:not(.open) .wide-bloom{opacity:0}
+.panel .content>*{opacity:0;transform:translateY(6px);filter:blur(4px)}
+.panel.open .content>*{opacity:1;transform:none;filter:none;transition:opacity .4s,transform .4s,filter .4s;transition-delay:.55s}
+.panel.open{animation:glitch .09s steps(2) .72s}
+@keyframes sweep{0%{left:-15%}100%{left:100%}}
+@keyframes drift{to{background-position:200px 0}}
+@keyframes breathe{0%,100%{opacity:.2}50%{opacity:.34}}
+@keyframes glitch{0%{transform:translateX(-2px)}100%{transform:none}}
+.card{color:#dff6ff;text-shadow:var(--sys-glow-text);height:100%;display:flex;flex-direction:column}
+.row1{display:grid;grid-template-columns:140px 1fr;gap:24px}
+.iconbox{aspect-ratio:1;border:1px solid var(--sys-cyan-dim);display:grid;place-items:center}
+.iconbox svg{width:60%;height:60%;stroke:var(--sys-cyan);fill:none;stroke-width:2;filter:drop-shadow(0 0 6px var(--sys-cyan))}
+.titlebar{border:1px solid var(--sys-cyan-dim);padding:8px 16px;display:flex;align-items:baseline;gap:10px;width:fit-content}
+.titlebar .lbl{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.titlebar .val{font-size:1.6rem;font-weight:500;color:#eafcff;text-shadow:0 0 10px var(--sys-cyan)}
+.stats{display:grid;grid-template-columns:55% 45%;margin-top:30px;gap:12px}
+.stats .lbl{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.stats .val{font-size:1.15rem;font-weight:500;margin-top:4px;color:#eafcff}
+.effect{margin-top:44px;font-size:1.15rem;line-height:1.3}
+.effect .nm{font-weight:600;font-style:italic}
+.desc{font-size:.82rem;opacity:.8;line-height:1.55;max-width:72%;margin-top:16px}
+.footer{margin-top:auto;display:flex;justify-content:flex-end;align-items:center;gap:12px;padding-top:12px}
+.chip{border:1px solid var(--sys-cyan-dim);padding:6px 12px;font-size:.8rem;display:inline-flex;align-items:center;gap:8px}
+.chip .bx{width:13px;height:13px;border:1px solid var(--sys-cyan);display:inline-grid;place-items:center;color:var(--sys-cyan);font-size:9px}
+.sysbtn{cursor:pointer;background:transparent;border:1px solid;text-transform:uppercase;letter-spacing:.1em;font-size:.8rem;font-family:inherit;
+  min-width:120px;padding:10px 22px;transition:.18s;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.sysbtn.accept{border-color:#67e8f9;color:#67e8f9} .sysbtn.deny{border-color:var(--sys-red);color:var(--sys-red)}
+.sysbtn:hover{box-shadow:0 0 16px currentColor}
+.sysbtn.accept:hover{background:rgba(103,232,249,.08)} .sysbtn.deny:hover{background:rgba(244,63,94,.08)}
+.sysbtn:active{background:currentColor;color:#05060c} .sysbtn:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.toggle{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:40;font-family:'Jost';letter-spacing:.14em;text-transform:uppercase;font-size:.75rem;
+  color:var(--sys-cyan);background:rgba(10,6,24,.7);border:1px solid var(--sys-cyan-dim);padding:9px 18px;cursor:pointer;
+  clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:opacity .2s!important}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="panel open" id="panel">
+    <div class="wide-bloom t"></div><div class="wide-bloom b"></div>
+    <div class="backdrop"></div>
+    <div class="filaments"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M8 4 L22 30 L14 52 L34 70 L26 96" stroke="#a855f7" stroke-width=".4" fill="none"/><path d="M92 8 L74 34 L86 58 L66 78 L78 98" stroke="#7c3aed" stroke-width=".4" fill="none"/></svg></div>
+    <div class="streaks"></div>
+    <div class="circuitry l"><svg viewBox="0 0 40 300" preserveAspectRatio="none">
+      <g stroke="#7c3aed" stroke-width="1" fill="none" opacity=".5"><line x1="8" y1="4" x2="8" y2="296"/><line x1="18" y1="10" x2="18" y2="290"/><line x1="28" y1="20" x2="28" y2="280"/><path d="M8 40 H22 V52"/><path d="M18 90 H30 V100"/><path d="M8 150 H26"/><path d="M28 200 H14 V212"/><path d="M8 250 H20 V240"/></g>
+      <g fill="#7c3aed" opacity=".5"><rect x="20" y="50" width="4" height="4"/><rect x="28" y="98" width="4" height="4"/><rect x="12" y="210" width="4" height="4"/></g>
+      <g fill="#a855f7"><rect x="6" y="70" width="4" height="4"><animate attributeName="opacity" values=".3;1;.3" dur="2.4s" repeatCount="indefinite"/></rect><rect x="16" y="160" width="4" height="4"><animate attributeName="opacity" values="1;.3;1" dur="3.1s" repeatCount="indefinite"/></rect><rect x="26" y="260" width="4" height="4"><animate attributeName="opacity" values=".4;1;.4" dur="2.7s" repeatCount="indefinite"/></rect></g>
+      <g stroke="#a855f7" stroke-width="1" fill="none" opacity=".7"><path d="M2 6 H10 M2 6 V14"/><path d="M2 294 H10 M2 294 V286"/></g></svg></div>
+    <div class="circuitry r"><svg viewBox="0 0 40 300" preserveAspectRatio="none">
+      <g stroke="#7c3aed" stroke-width="1" fill="none" opacity=".5"><line x1="8" y1="4" x2="8" y2="296"/><line x1="18" y1="10" x2="18" y2="290"/><line x1="28" y1="20" x2="28" y2="280"/><path d="M8 40 H22 V52"/><path d="M18 90 H30 V100"/><path d="M8 150 H26"/><path d="M28 200 H14 V212"/></g>
+      <g fill="#a855f7"><rect x="6" y="120" width="4" height="4"><animate attributeName="opacity" values=".3;1;.3" dur="2.9s" repeatCount="indefinite"/></rect><rect x="26" y="220" width="4" height="4"><animate attributeName="opacity" values="1;.3;1" dur="2.5s" repeatCount="indefinite"/></rect></g></svg></div>
+    <div class="frame"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M2 10 L2 2 L14 2 M40 2 L60 2 M63 2 L86 2 L98 2 L98 12 M98 40 L98 60 M98 64 L98 90 L98 98 L86 98 M60 98 L40 98 M37 98 L14 98 L2 98 L2 88 M2 60 L2 40"/></svg></div>
+
+    <div class="content"><div class="card">
+      <div class="row1">
+        <div class="iconbox"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M13 15a8 8 0 0 1 8-3"/></svg></div>
+        <div>
+          <div class="titlebar"><span class="lbl">Item:</span><span class="val">Sphere of Avarice</span></div>
+          <div class="stats"><div><div class="lbl">Acquisition Difficulty:</div><div class="val">A-rank</div></div><div><div class="lbl">Category:</div><div class="val">Magic tool</div></div></div>
+        </div>
+      </div>
+      <div class="effect"><span class="nm">-Appetite for Destruction</span>: Doubles damage caused by magic.</div>
+      <div class="desc">Sphere made from the solidified blood of archdemon Vulcan. Greatly increases magic effects and causes more damage.</div>
+      <div class="footer"><span class="chip"><span class="bx">✓</span> Can be transferred to others.</span><button class="sysbtn deny">Decline</button><button class="sysbtn accept">Accept</button></div>
+    </div></div>
+
+    <div class="ebar t"><div class="spec"></div><svg viewBox="0 0 1000 16" preserveAspectRatio="none">
+      <defs><linearGradient id="bg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#a21caf"/><stop offset=".3" stop-color="#d946ef"/><stop offset=".45" stop-color="#f5d0fe"/><stop offset=".5" stop-color="#ffffff"/><stop offset=".55" stop-color="#f5d0fe"/><stop offset=".7" stop-color="#d946ef"/><stop offset="1" stop-color="#a21caf"/></linearGradient></defs>
+      <polygon points="5,7 40,5 960,5 995,7 960,11 40,11" fill="#f5d0fe" opacity=".8"/>
+      <polygon points="40,0 960,0 975,8 960,16 40,16 25,8" fill="url(#bg)"/>
+      <rect x="60" y="7" width="880" height="2" fill="#fff"/>
+      <polygon points="120,5 880,5 892,8 880,11 120,11 108,8" fill="#a5f3fc" opacity=".55"/></svg></div>
+    <div class="ebar b"><div class="spec"></div><svg viewBox="0 0 1000 16" preserveAspectRatio="none">
+      <polygon points="5,7 40,5 960,5 995,7 960,11 40,11" fill="#f5d0fe" opacity=".8"/>
+      <polygon points="40,0 960,0 975,8 960,16 40,16 25,8" fill="url(#bg)"/>
+      <rect x="60" y="7" width="880" height="2" fill="#fff"/>
+      <polygon points="120,5 880,5 892,8 880,11 120,11 108,8" fill="#a5f3fc" opacity=".55"/></svg></div>
+  </div>
+</div>
+<button class="toggle" id="toggle">◄ CLOSE / OPEN ►</button>
+<script>const p=document.getElementById('panel');document.getElementById('toggle').addEventListener('click',()=>p.classList.toggle('open'));</script>
+</body>
+</html>

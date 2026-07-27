@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>THE SYSTEM — components + concepts</title>
+<link rel="stylesheet" href="system.css" />
+</head>
+<body>
+
+<div class="hud">
+  <div class="g"><span class="dot"></span> THE&nbsp;SYSTEM</div>
+  <div class="meta"><span>LV <b>—</b></span><span class="rk">RANK <b class="rk">S</b></span><span>MANA <b>&#8734;</b></span></div>
+  <button class="ui-btn" id="sfx" style="padding:6px 12px;font-size:11px">&#9642; SFX OFF</button>
+</div>
+<div class="tabs">
+  <button data-t="cmp" class="on">Components</button>
+  <button data-t="a">Concept A · Double Dungeon</button>
+  <button data-t="b">Concept B · Arise</button>
+</div>
+
+<!-- ============================= COMPONENTS ============================= -->
+<section id="cmp" class="tabpage">
+  <div class="wrap">
+    <p class="eyebrow">System kit · calibrated to reference</p>
+    <h1 class="big" style="font-size:clamp(26px,4vw,42px)">THE PANELS</h1>
+    <p class="lede">Two-layer bracket frame (glowing top/bottom bars + side rails + circuit texture + inner box). Two variants by role. Each opens like an eyelid. <button class="ui-btn" id="replayAll" style="margin-left:8px;padding:8px 16px;font-size:11px">&#8635; Replay open</button></p>
+
+    <div class="grid2" style="margin-top:34px">
+      <!-- BLUE notification -->
+      <div class="panel blue eyelid float on" data-panel>
+        <div class="pbar top"></div><div class="pbar bot"></div><div class="prail l"></div><div class="prail r"></div>
+        <div class="pinner">
+          <div class="ptitle"><span class="pex">!</span><span class="ptt">Notification</span></div>
+          <p class="ptxt" style="text-align:center;font-size:15px">You have discovered<br><b style="color:var(--blue);font-style:italic">[ Reciprocal Rank Fusion ]</b>.</p>
+          <div class="prow" style="margin-top:12px"><span>TYPE</span><b class="hi">Skill · Passive</b></div>
+        </div>
+      </div>
+
+      <!-- PURPLE item inspect -->
+      <div class="panel purple eyelid float on" data-panel style="animation-delay:.2s,.6s">
+        <div class="pbar top"></div><div class="pbar bot"></div><div class="prail l"></div><div class="prail r"></div>
+        <div class="pinner">
+          <div class="ptitle"><span class="pex">!</span><span class="ptt">Item</span></div>
+          <div class="picon"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14"/><path d="M13 20a7 7 0 0 1 14 0"/></svg></div>
+          <div class="prow"><span>ITEM</span><b>Sphere of Retrieval</b></div>
+          <div class="prow"><span>ACQUISITION DIFFICULTY</span><b class="q">S-rank</b></div>
+          <div class="prow"><span>CATEGORY</span><b class="hi">Core Engine</b></div>
+          <p class="ptxt" style="clear:both"><b style="color:var(--violet);font-style:italic">Appetite for Signal</b>: fuses dense + BM25 via RRF (k=60), reranked with Cohere.</p>
+          <span class="check">&#9745; Can be deployed to production.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- boss banner + MP -->
+    <div style="margin-top:40px;display:flex;flex-direction:column;gap:26px;align-items:flex-start">
+      <div class="banner">Boss &nbsp;·&nbsp; <span class="rname">STEEL-FANGED LATENCY</span></div>
+      <div class="panel purple" style="width:min(360px,90vw)">
+        <div class="pbar top"></div><div class="pbar bot"></div><div class="prail l"></div><div class="prail r"></div>
+        <div class="pinner">
+          <div class="prow" style="align-items:center"><span style="font-family:var(--hud);color:var(--violet);letter-spacing:.1em">MP</span>
+            <span style="flex:1;margin:0 12px;height:8px;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(177,77,255,.3)"><i style="display:block;height:100%;width:88%;background:linear-gradient(90deg,var(--violet),var(--blue));box-shadow:0 0 10px var(--glow)"></i></span>
+            <b style="font-family:var(--mono);color:var(--blue)">1638/1860</b></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= CONCEPT A ============================= -->
+<section id="a" class="tabpage hidden">
+  <div class="eyes" id="eyesA">
+    <div class="pair"><span class="eye l"></span><span class="eye r"></span></div>
+    <div class="sub">Arise</div>
+  </div>
+  <div class="arena" id="arenaA">
+    <div class="walls"></div>
+    <div class="circle">
+      <svg viewBox="0 0 600 600" aria-hidden="true">
+        <circle class="ln" cx="300" cy="300" r="250"/><circle class="ln" cx="300" cy="300" r="200"/><circle class="ln" cx="300" cy="300" r="120"/>
+        <polygon class="ln" points="300,70 500,420 100,420"/><polygon class="ln" points="300,530 500,180 100,180"/>
+        <circle class="ln" cx="300" cy="300" r="46"/>
+      </svg>
+    </div>
+    <!-- statues -->
+    <div class="statue hi" style="left:50%;transform:translateX(-50%);width:150px" title="Seated crowned god">
+      <svg viewBox="0 0 100 150" width="150" height="150"><polygon points="34,20 50,4 66,20 60,34 40,34"/><path d="M30 40 h40 l8 90 h-56 z"/><rect x="18" y="60" width="14" height="60"/><rect x="68" y="60" width="14" height="60"/></svg>
+    </div>
+    <div class="statue hi" style="left:16%;width:120px" title="Winged Architect with tablet">
+      <svg viewBox="0 0 120 150" width="120" height="150"><path d="M60 18 l14 16 -6 100 h-16 l-6 -100 z"/><path d="M40 42 L6 30 22 74 40 70 z"/><path d="M80 42 L114 30 98 74 80 70 z"/><rect x="46" y="56" width="28" height="40" fill="#0a1422" stroke="var(--blue)"/></svg>
+    </div>
+    <div class="statue" style="left:78%;width:96px"><svg viewBox="0 0 90 150" width="96" height="150"><path d="M45 20 l16 20 -6 96 h-20 l-6 -96 z"/><line x1="18" y1="18" x2="18" y2="130" stroke="rgba(120,170,255,.5)" stroke-width="3"/><polygon points="10,18 26,18 18,2"/></svg></div>
+    <div class="statue" style="left:2%;width:96px"><svg viewBox="0 0 90 150" width="96" height="150"><path d="M45 20 l16 20 -6 96 h-20 l-6 -96 z"/><line x1="72" y1="18" x2="72" y2="130" stroke="rgba(120,170,255,.5)" stroke-width="3"/><polygon points="64,18 80,18 72,2"/></svg></div>
+  </div>
+  <div class="wrap" style="text-align:center;position:relative;margin-top:-10vh">
+    <p class="eyebrow">Cartenon Temple · Double Dungeon</p>
+    <h1 class="big">ALISTAIR RODRIGUES</h1>
+    <p class="lede" style="margin-left:auto;margin-right:auto">The Architect's tablet holds the commandments. Awaken the System and read what was built. <span style="color:var(--blue)">From pipeline to pixel.</span></p>
+    <div style="margin-top:22px;display:flex;gap:12px;justify-content:center"><button class="ui-btn">Enter the Gate</button><button class="ui-btn" id="replayA" style="opacity:.8">&#8635; Replay load</button></div>
+    <!-- system panels below -->
+    <div class="grid2" style="margin-top:44px;text-align:left">
+      <div class="panel blue eyelid" data-panel><div class="pbar top"></div><div class="pbar bot"></div><div class="prail l"></div><div class="prail r"></div><div class="pinner"><div class="ptitle"><span class="pex">!</span><span class="ptt">Status</span></div><div class="prow"><span>CLASS</span><b class="hi">Shadow Architect</b></div><div class="prow"><span>RANK</span><b class="q">S</b></div><div class="prow"><span>RETRIEVAL</span><b>96</b></div><div class="prow"><span>INTERFACE</span><b>90</b></div></div></div>
+      <div class="panel purple eyelid" data-panel><div class="pbar top"></div><div class="pbar bot"></div><div class="prail l"></div><div class="prail r"></div><div class="pinner"><div class="ptitle"><span class="pex">!</span><span class="ptt">Raid Gate</span></div><div class="prow"><span>GATE</span><b>RAGSTAR</b></div><div class="prow"><span>RANK</span><b class="r">S</b></div><div class="prow"><span>STATUS</span><b style="color:var(--ok)">&#9679; CLEARED</b></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================= CONCEPT B ============================= -->
+<section id="b" class="tabpage hidden">
+  <div class="arena" id="arenaB" style="background:radial-gradient(120% 90% at 50% 20%,#1b1233 0%,#0c0818 46%,#05060c 80%)">
+    <div class="walls" style="background:repeating-linear-gradient(90deg,rgba(140,90,220,.08) 0 2px,transparent 2px 46px)"></div>
+    <div class="circle">
+      <svg viewBox="0 0 600 600" aria-hidden="true">
+        <circle class="ln" style="stroke:var(--violet);filter:drop-shadow(0 0 5px var(--glow))" cx="300" cy="300" r="250"/>
+        <circle class="ln" style="stroke:var(--violet)" cx="300" cy="300" r="170"/>
+        <polygon class="ln" style="stroke:var(--violet)" points="300,90 480,400 120,400"/>
+      </svg>
+    </div>
+    <div id="army" style="position:absolute;left:50%;bottom:16%;transform:translateX(-50%);display:flex;gap:14px;flex-wrap:wrap;width:min(680px,86vw);justify-content:center"></div>
+  </div>
+  <div class="wrap" style="text-align:center;margin-top:-8vh;position:relative">
+    <p class="eyebrow">Shadow Command · Monarch's domain</p>
+    <h1 class="big">ARISE.</h1>
+    <p class="lede" style="margin-left:auto;margin-right:auto">Every project is a shadow I extracted. Command the army — each soldier is a system I built.</p>
+    <div style="margin-top:22px;display:flex;gap:12px;justify-content:center"><button class="ui-btn purple" id="ariseBtn">&#9670; ARISE</button><button class="ui-btn purple" id="resetB" style="opacity:.8">&#8635; Reset</button></div>
+    <div class="grid2" style="margin-top:40px;text-align:left">
+      <div class="panel purple eyelid" data-panel><div class="pbar top"></div><div class="pbar bot"></div><div class="prail l"></div><div class="prail r"></div><div class="pinner"><div class="ptitle"><span class="pex">!</span><span class="ptt">Notification</span></div><p class="ptxt" style="text-align:center;font-size:15px"><b style="color:var(--violet)">5 shadows</b> answered the call.</p><div class="prow" style="margin-top:8px"><span>ARMY</span><b class="hi">RAGStar · HawkAI · Quantasphere · +2</b></div></div></div>
+      <div class="panel blue eyelid" data-panel><div class="pbar top"></div><div class="pbar bot"></div><div class="prail l"></div><div class="prail r"></div><div class="pinner"><div class="ptitle"><span class="pex">!</span><span class="ptt">Shadow</span></div><div class="prow"><span>NAME</span><b>RAGSTAR</b></div><div class="prow"><span>GRADE</span><b class="q">Marshal</b></div><div class="prow"><span>SKILL</span><b class="hi">Hybrid Retrieval</b></div></div></div>
+    </div>
+  </div>
+</section>
+
+<script>
+(function(){
+  // ---- synth SFX ----
+  var ac=null,muted=true;
+  function ctx(){if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();return ac;}
+  function tone(f,d,t,g,s){if(muted)return;var c=ctx(),o=c.createOscillator(),v=c.createGain();o.type=t||'sine';o.frequency.value=f;if(s)o.frequency.exponentialRampToValueAtTime(s,c.currentTime+d);v.gain.value=.0001;v.gain.exponentialRampToValueAtTime(g||.12,c.currentTime+.012);v.gain.exponentialRampToValueAtTime(.0001,c.currentTime+d);o.connect(v).connect(c.destination);o.start();o.stop(c.currentTime+d+.02);}
+  var ping=function(){tone(880,.16,'triangle',.1);tone(1320,.2,'sine',.05);},
+      arise=function(){tone(84,.7,'sawtooth',.11,40);tone(150,.5,'sine',.05);};
+  var sb=document.getElementById('sfx');
+  function setMute(x){muted=x;sb.innerHTML=x?'&#9642; SFX OFF':'&#9670; SFX ON';sb.style.color=x?'':'#38C6FF';sb.style.borderColor=x?'':'#38C6FF';}
+  sb.addEventListener('click',function(){if(muted){if(ctx().resume)ctx().resume();setMute(false);ping();}else setMute(true);});
+
+  function openPanels(root,stagger){
+    root.querySelectorAll('[data-panel]').forEach(function(p,i){
+      p.classList.remove('play');p.classList.add('shut');void p.offsetWidth;
+      setTimeout(function(){p.classList.remove('shut');p.classList.add('play');ping();},i*(stagger||160));
+    });
+  }
+  document.getElementById('replayAll').addEventListener('click',function(){openPanels(document.getElementById('cmp'),200);});
+
+  // ---- tabs ----
+  var pages={cmp:document.getElementById('cmp'),a:document.getElementById('a'),b:document.getElementById('b')};
+  function show(t){for(var k in pages)pages[k].classList.toggle('hidden',k!==t);
+    document.querySelectorAll('.tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t);});
+    if(t==='a')playA(); if(t==='b')buildArmy(); if(t==='cmp')openPanels(pages.cmp,200);}
+  document.querySelectorAll('.tabs button').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.t);});});
+
+  // ---- concept A load ----
+  function playA(){
+    var eyes=document.getElementById('eyesA');
+    eyes.style.display='grid';eyes.style.opacity='1';eyes.querySelectorAll('.eye').forEach(function(e){e.style.animation='none';void e.offsetWidth;e.style.animation='';});
+    document.querySelectorAll('#arenaA .ln').forEach(function(l){l.style.animation='none';void l.offsetWidth;l.style.animation='';});
+    setTimeout(function(){eyes.style.transition='opacity .8s';eyes.style.opacity='0';setTimeout(function(){eyes.style.display='none';eyes.style.transition='';openPanels(pages.a,180);if(!muted)arise();},800);},2200);
+  }
+  document.getElementById('replayA').addEventListener('click',playA);
+
+  // ---- concept B army ----
+  function shadowSVG(){return '<svg viewBox="0 0 40 70" width="34" height="60"><path d="M20 6 l9 10 -3 50 h-12 l-3 -50 z" fill="#0b0718" stroke="rgba(160,110,255,.6)" stroke-width="1.5"/><circle cx="20" cy="16" r="2.4" fill="#C13BFF"/></svg>';}
+  var armyBuilt=false;
+  function buildArmy(){var wrap=document.getElementById('army');if(!armyBuilt){wrap.innerHTML='';for(var i=0;i<24;i++){var d=document.createElement('span');d.style.opacity='0';d.innerHTML=shadowSVG();wrap.appendChild(d);}armyBuilt=true;}}
+  function summon(){var s=document.querySelectorAll('#army span');s.forEach(function(el,i){el.style.transform='translateY(14px)';el.style.opacity='0';setTimeout(function(){el.style.transition='.5s cubic-bezier(.16,1,.3,1)';el.style.opacity='1';el.style.transform='none';},i*60);});if(!muted)arise();openPanels(pages.b,200);}
+  document.getElementById('ariseBtn').addEventListener('click',summon);
+  document.getElementById('resetB').addEventListener('click',function(){document.querySelectorAll('#army span').forEach(function(el){el.style.opacity='0';el.style.transform='translateY(14px)';});});
+
+  // init
+  openPanels(pages.cmp,220);
+})();
+</script>
+</body>
+</html>
