@@ -3,13 +3,15 @@ import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { useProgress } from '@react-three/drei';
 import Overlay from '@/components/Overlay';
-import Sections from '@/components/Sections';
-import { setMuted } from '@/lib/music';
+import PanelOverlay from '@/components/PanelOverlay';
+import ProfileCard from '@/components/ProfileCard';
+import ElasticSlider from '@/components/ElasticSlider';
+import { setMuted as setMusicMuted } from '@/lib/music';
+import { setMuted as setSoundMuted } from '@/lib/sounds';
+import { navigatePanel } from '@/lib/panelState';
 
 const Scene = dynamic(() => import('@/components/Scene'), { ssr: false });
 
-// Dark "ARISE" screen shown instantly on first paint, held while the GLBs load,
-// then lifted the moment the scene is ready so the door intro plays into it.
 function AriseLoader() {
   const { active, progress } = useProgress();
   const ready = !active && progress >= 100;
@@ -17,8 +19,8 @@ function AriseLoader() {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     if (!ready) return;
-    const t1 = setTimeout(() => setPhase('over'), 40);    // reveal the door scene, keep ARISE animating over the intro
-    const t2 = setTimeout(() => setPhase('gone'), 2400);  // fade the wording out as the door begins to open
+    const t1 = setTimeout(() => setPhase('over'), 40);
+    const t2 = setTimeout(() => setPhase('gone'), 2400);
     const t3 = setTimeout(() => setHidden(true), 3300);
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, [ready]);
@@ -27,7 +29,7 @@ function AriseLoader() {
     <div className={`arise arise-${phase}`} aria-hidden>
       <div className="arise-smoke" />
       <h2 className="arise-word">ARISE</h2>
-      {!ready && <div className="arise-sub">ENTERING THE DUNGEON · {progress.toFixed(0)}%</div>}
+      {!ready && <div className="arise-sub">ENTERING THE DUNGEON - {progress.toFixed(0)}%</div>}
     </div>
   );
 }
@@ -35,40 +37,63 @@ function AriseLoader() {
 export default function Page() {
   const [freeLook, setFreeLook] = useState(false);
   const [muted, setMutedState] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+
   return (
     <>
       <Overlay />
-      <button
-        className={`mute-btn ${muted ? 'off' : ''}`}
-        onClick={() => { const m = !muted; setMutedState(m); setMuted(m); }}
-      >{muted ? '♪ MUSIC · MUTED' : '♪ MUSIC · ON'}</button>
+      <div className="volume-slider-box">
+        <ElasticSlider
+          defaultValue={80}
+          startingValue={0}
+          maxValue={100}
+          isStepped
+          stepSize={5}
+          leftIcon={<span className="vol-icon" style={{ opacity: 0.6 }}>♪</span>}
+          rightIcon={<span className="vol-icon">♫</span>}
+        />
+        <div
+          className={`mute-tag ${muted ? 'off' : ''}`}
+          onClick={() => { const m = !muted; setMutedState(m); setMusicMuted(m); setSoundMuted(m); }}
+        >{muted ? 'MUTED' : `VOL 80%`}</div>
+      </div>
+      <PanelOverlay />
       <main className="scroll">
         <section className="hero">
           <div className="sticky-stage">
             <div className="canvas-wrap"><Scene freeLook={freeLook} /></div>
-            <div className="bottom-fog" aria-hidden />
-            <div className="title-panel in">
-              <div className="sysp">
-                <div className="sbackdrop" /><div className="scirc l" /><div className="scirc r" />
-                <div className="sframe" />
-                <div className="sbar t" /><div className="sbar b" />
-                <div className="scontent">
-                  <div className="ptitle"><span className="pex">!</span><span className="ptt">Status</span></div>
-                  <p className="pname">ALISTAIR RODRIGUES</p>
-                  <div className="pcls">Class · Shadow Architect · <span className="rk">Rank S</span></div>
-                  <p className="ptxt">The Cartenon temple. Click the herald to play music · scroll to awaken.</p>
-                </div>
+            <div className={`profile-card-stage ${profileOpen ? 'open' : 'collapsed'}`}>
+              <button className="profile-mini-card" type="button" onClick={() => setProfileOpen(true)} aria-expanded={profileOpen}>
+                <span>Alistair77</span>
+                <b>Online</b>
+                <i>Summon</i>
+              </button>
+              <div className="profile-expanded-card">
+                <button className="profile-collapse" type="button" onClick={() => setProfileOpen(false)} aria-label="Collapse profile">×</button>
+                <ProfileCard
+                  name="Alistair Rodrigues"
+                  title="Shadow Architect - Rank S"
+                  handle="alistair77"
+                  status="Online"
+                  contactText="Summon"
+                  avatarUrl="/avatar.jpg"
+                  showUserInfo={true}
+                  enableTilt={true}
+                  enableMobileTilt={false}
+                  onContactClick={() => navigatePanel('contact')}
+                  innerGradient="linear-gradient(145deg,#2a1a4e 0%,#1a3a5e 100%)"
+                  behindGlowColor="rgba(100, 150, 255, 0.5)"
+                  behindGlowSize="40%"
+                />
               </div>
             </div>
             <button
               className={`eye-btn ${freeLook ? 'on' : ''}`}
               onClick={() => setFreeLook((v) => !v)}
               title={freeLook ? 'Lock view' : 'Free look'}
-            >{freeLook ? '◉' : '⦿'}</button>
-            <div className="scroll-cue">▼ SCROLL TO AWAKEN</div>
+            ><span className="eye-shape" aria-hidden="true"><i /></span></button>
           </div>
         </section>
-        <Sections />
       </main>
       <AriseLoader />
     </>

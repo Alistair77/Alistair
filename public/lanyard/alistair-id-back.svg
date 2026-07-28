@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1536" viewBox="0 0 1024 1536">
+  <defs>
+    <linearGradient id="bg" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#03070d"/>
+      <stop offset=".55" stop-color="#102139"/>
+      <stop offset="1" stop-color="#0b1422"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1536" rx="58" fill="url(#bg)"/>
+  <rect x="54" y="54" width="916" height="1428" rx="42" fill="none" stroke="#38c6ff" stroke-opacity=".7" stroke-width="7"/>
+  <text x="512" y="260" fill="#eaf7ff" font-family="Chakra Petch, Arial, sans-serif" font-size="60" font-weight="700" letter-spacing="8" text-anchor="middle">HUNTER ID</text>
+  <rect x="160" y="378" width="704" height="28" fill="#38c6ff" opacity=".18"/>
+  <rect x="160" y="438" width="704" height="28" fill="#38c6ff" opacity=".3"/>
+  <rect x="160" y="498" width="704" height="28" fill="#38c6ff" opacity=".18"/>
+  <text x="512" y="720" fill="#38c6ff" font-family="JetBrains Mono, monospace" font-size="32" letter-spacing="8" text-anchor="middle">GITHUB.COM/ALISTAIR77</text>
+  <text x="512" y="800" fill="#cfeeff" font-family="JetBrains Mono, monospace" font-size="30" letter-spacing="5" text-anchor="middle">LINKEDIN.COM/IN/ALISTAIR77</text>
+  <circle cx="512" cy="1060" r="190" fill="none" stroke="#38c6ff" stroke-opacity=".2" stroke-width="10"/>
+  <circle cx="512" cy="1060" r="118" fill="none" stroke="#a24cff" stroke-opacity=".34" stroke-width="8"/>
+  <circle cx="512" cy="1060" r="38" fill="#38c6ff" opacity=".74"/>
+</svg>

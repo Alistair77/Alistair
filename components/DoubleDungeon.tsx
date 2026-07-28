@@ -4,8 +4,11 @@ import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { Model } from './Model';
-import { toggleMusic } from '@/lib/music';
 import { introState } from '@/lib/intro';
+import { navigatePanel, toggleLight, LIGHT_MODE } from '@/lib/panelState';
+import { playClick, playSwoosh, playGateOpen } from '@/lib/sounds';
+import { toggleMusic, isPlaying } from '@/lib/music';
+import { CHAMBERS, type ChamberKey } from '@/lib/chambers';
 
 const Stone = (p: any) => <meshStandardMaterial color="#26323f" roughness={0.92} metalness={0.05} {...p} />;
 
@@ -18,13 +21,39 @@ const rand = (i: number, amp: number) => (((Math.sin(i * 127.1) * 43758.5) % 1) 
 
 const CENTER = new THREE.Vector3(0, 0, -26); // circular arena centre
 const yawToC = (x: number, z: number) => Math.atan2(CENTER.x - x, CENTER.z - z);
-// only the Architect (tablet) stays by the chair; everyone else rings the pillars (RING)
-const PLACE: { m: string; x: number; y: number; z: number; size: number; faceCam?: boolean }[] = [
-  { m: 'statue-angel1', x: 10.5, y: 0, z: -38, size: CHAR(0.55), faceCam: true }, // Architect — beside throne, in front of right pillar
+// The architect anchors the resume side. The mage mirrors it as a left-side hero statue.
+const PLACE: { m: string; x: number; y: number; z: number; size: number; faceCam?: boolean; chamber?: ChamberKey; lazy?: boolean }[] = [
+  { m: 'fantasy-armored-mage', x: -10.5, y: 0, z: -38, size: CHAR(0.55), faceCam: true, lazy: true },
+  { m: 'statue-angel1', x: 10.5, y: 0, z: -38, size: CHAR(0.55), faceCam: true, chamber: 'resume' },
 ];
-const RING = ['statue-angel2', 'statue-blue', 'statue-stone', 'statue-violin', 'statue-horn', 'knight2', 'statue-angel2', 'statue-horn', 'statue-stone', 'statue-violin'];
+// Statues between each pair of visible colonnade pillars
+const PILLAR_GAPS: { m: string; x: number; z: number; size: number; chamber?: ChamberKey; labelOverride?: string; musicToggle?: boolean }[] = (() => {
+  const R = 22, CZ = -26;
+  const leftDeg = [54, 72, 90, 108, 126, 144];
+  const rightDeg = [216, 234, 252, 270, 288, 306];
+  const leftModels = ['statue-stone', 'statue-blue', 'winged-armored-knight', 'statue-horn', 'statue-angel2'] as const;
+  const leftChambers: (ChamberKey | undefined)[] = [undefined, 'projects', 'music', 'contact', undefined];
+  const leftLabels: (string | undefined)[] = [undefined, undefined, undefined, undefined, 'Music'];
+  const leftMusic: boolean[] = [false, false, false, false, true];
+  const rightModels = ['winged-armored-knight', 'statue-blue', 'statue-angel2', 'statue-stone', 'statue-blue'] as const;
+  const rightChambers: (ChamberKey | undefined)[] = ['music', 'projects', undefined, undefined, 'projects'];
+  const rightLabels: (string | undefined)[] = [undefined, undefined, undefined, undefined, undefined];
+  const rightMusic: boolean[] = [false, false, false, false, false];
+  const out: { m: string; x: number; z: number; size: number; chamber?: ChamberKey; labelOverride?: string; musicToggle?: boolean }[] = [];
+  for (let i = 1; i < leftDeg.length - 1; i++) {
+    const mid = (leftDeg[i] + leftDeg[i + 1]) / 2;
+    const th = (mid * Math.PI) / 180;
+    out.push({ m: leftModels[i], x: Math.sin(th) * R, z: CZ + Math.cos(th) * R, size: CHAR(0.42), chamber: leftChambers[i], labelOverride: leftLabels[i], musicToggle: leftMusic[i] });
+  }
+  for (let i = 0; i < rightDeg.length - 2; i++) {
+    const mid = (rightDeg[i] + rightDeg[i + 1]) / 2;
+    const th = (mid * Math.PI) / 180;
+    out.push({ m: rightModels[i], x: Math.sin(th) * R, z: CZ + Math.cos(th) * R, size: CHAR(0.42), chamber: rightChambers[i], labelOverride: rightLabels[i], musicToggle: rightMusic[i] });
+  }
+  return out;
+})();
+
 const RING_R = 22;                      // same radius as the pillars
-const RING_DEG = [63, 81, 99, 117, 135, 225, 243, 261, 279, 297]; // every gap BETWEEN pillars
 const PLAT_Y = 0.5;                     // raised platform height
 const PILLARS: [number, number][] = (() => {
   const CZ = -26, R = 22, NP = 20; const out: [number, number][] = [];
@@ -40,8 +69,18 @@ class EB extends React.Component<{ fallback: React.ReactNode; children: React.Re
 function SafeModel(p: { url: string; size: number; position: [number, number, number]; rotation?: [number, number, number] }) {
   return (
     <EB fallback={<mesh position={p.position}><boxGeometry args={[1.6, 3.2, 1.6]} /><meshBasicMaterial color="#ff00ff" /></mesh>}>
-      <Model {...p} />
+      <React.Suspense fallback={null}>
+        <Model {...p} />
+      </React.Suspense>
     </EB>
+  );
+}
+
+function LazySafeModel(p: { url: string; size: number; position: [number, number, number]; rotation?: [number, number, number] }) {
+  return (
+    <React.Suspense fallback={null}>
+      <SafeModel {...p} />
+    </React.Suspense>
   );
 }
 
@@ -176,7 +215,15 @@ function Floor() {
   // floor seal: opacity AND emissive BOTH driven to 0 during the intro. Bloom reads the emissive
   // buffer (not alpha), so opacity alone leaves a glow haze bleeding at the bottom of frame.
   const crackle = useRef<THREE.MeshStandardMaterial>(null!);
-  useFrame(() => { const m = crackle.current; if (!m) return; const r = introState.reveal; m.emissiveIntensity = 1.4 * r; m.opacity = r; });
+  let lastDark = LIGHT_MODE.dark;
+  useFrame(() => {
+    const m = crackle.current; if (!m) return;
+    const r = introState.reveal;
+    const lit = LIGHT_MODE.dark;
+    if (lit !== lastDark) { lastDark = lit; m.needsUpdate = true; }
+    m.emissiveIntensity = (lit ? 1.4 : 0.2) * r;
+    m.opacity = (lit ? 1 : 0.3) * r;
+  });
   return (
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -30]} receiveShadow>
@@ -188,8 +235,14 @@ function Floor() {
         <circleGeometry args={[15, 96]} />
         <meshStandardMaterial ref={crackle} map={tex} emissiveMap={tex} emissive="#9bdcff" emissiveIntensity={1.4} roughness={0.7} toneMapped={false} transparent />
       </mesh>
-      {/* copper seal + engraving (glow kept) */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, -26]}><circleGeometry args={[1.9, 64]} /><meshStandardMaterial color="#B87333" metalness={0.7} roughness={0.35} emissive="#FFB347" emissiveIntensity={0.8} toneMapped={false} /></mesh>
+      {/* copper seal + engraving (glow kept) — click to toggle lighting */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, -26]}
+        onClick={(e) => { e.stopPropagation(); toggleLight(); playClick(); }}
+        onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+        onPointerOut={() => { document.body.style.cursor = 'default'; }}>
+        <circleGeometry args={[1.9, 64]} />
+        <meshStandardMaterial color="#B87333" metalness={0.7} roughness={0.35} emissive="#FFB347" emissiveIntensity={0.8} toneMapped={false} />
+      </mesh>
       {[0.62, 1.12, 1.62].map((r, i) => (
         <mesh key={'sr' + i} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.034, -26]}><ringGeometry args={[r - 0.035, r + 0.035, 72]} /><meshBasicMaterial color="#4a2b0c" toneMapped={false} /></mesh>
       ))}
@@ -376,7 +429,6 @@ function Arches() {
 
 const DBASE_Y = -1, DOOR_Z = -22, DOOR_H = 17, DOOR_BASE_Y = -3.5; // door sits lower/taller to fill the bottom of the frame; knights keep DBASE_Y so their legs stay visible
 // eyelid panels: near the camera, over-sized, drawn on top (depthTest off) so they cover the whole frame
-const LID_Z = -12, LID_TOP_Y = 20.6, LID_BOT_Y = -13.4, LID_TRAVEL = 4;
 function DoorLeaf({ scene, side, openRef, fadeRef }: { scene: THREE.Object3D; side: number; openRef: any; fadeRef: any }) {
   const pivot = useRef<THREE.Group>(null!);
   const b = useMemo(() => {
@@ -489,28 +541,21 @@ function DoorIntro() {
   const flame = useGLTF('/models/flame.glb', true);
   const openRef = useRef(0), fadeRef = useRef(0), start = useRef(0);
   const backdropRef = useRef(1);                 // dark stage behind the door
-  const darkRef = useRef(0);                      // eyelid opacity (screen goes dark)
-  const lidRef = useRef(0);                       // eyelid split (opens to reveal)
   const rLit = useRef(0), lLit = useRef(0);       // slow flame light-up (right, then left)
   const backdrop = useRef<THREE.Mesh>(null!);
-  const lidTop = useRef<THREE.Mesh>(null!), lidBot = useRef<THREE.Mesh>(null!);
   const [done, setDone] = useState(false);
   useFrame((st) => {
     if (!start.current) start.current = st.clock.elapsedTime;
     const t = st.clock.elapsedTime - start.current;
     const cl = (x: number) => Math.min(Math.max(x, 0), 1);
-    rLit.current = cl((t - 0.4) / 0.5);          // right flame kindles 0.4→0.9 (500ms)
-    lLit.current = cl((t - 0.9) / 0.5);          // left flame kindles 0.9→1.4 (500ms)
-    openRef.current = cl((t - 1.7) / 1.5);       // door opens 1.7→3.2
-    fadeRef.current = cl((t - 3.0) / 0.6);       // door + knights + flames dissolve 3.0→3.6
-    darkRef.current = cl((t - 3.1) / 0.6);       // eyelid closes to black 3.1→3.7
-    backdropRef.current = 1 - cl((t - 3.1) / 0.6); // stage backdrop fades out under the black eyelid
-    lidRef.current = cl((t - 3.9) / 0.9);        // eyelid opens 3.9→4.8 → hero revealed
-    introState.reveal = lidRef.current;
+    rLit.current = cl((t - 0.7) / 0.55);
+    lLit.current = cl((t - 1.15) / 0.55);
+    openRef.current = cl((t - 2.2) / 2.15);
+    fadeRef.current = cl((t - 4.35) / 0.95);
+    backdropRef.current = 1 - cl((t - 4.05) / 1.15);
+    introState.reveal = cl((t - 4.14) / 1.15);
     if (backdrop.current) (backdrop.current.material as any).opacity = backdropRef.current;
-    if (lidTop.current) { (lidTop.current.material as any).opacity = darkRef.current; lidTop.current.position.y = LID_TOP_Y + LID_TRAVEL * lidRef.current; }
-    if (lidBot.current) { (lidBot.current.material as any).opacity = darkRef.current; lidBot.current.position.y = LID_BOT_Y - LID_TRAVEL * lidRef.current; }
-    if (t > 5.0 && !done) { introState.reveal = 1; setDone(true); }
+    if (t > 5.55 && !done) { introState.reveal = 1; setDone(true); }
   });
   if (done) return null;
   return (
@@ -528,15 +573,46 @@ function DoorIntro() {
       {/* two flames flanking the soldiers — same model, 40% larger, kindled right then left */}
       <Flame scene={flame.scene} pos={[9.5, 2.4, DOOR_Z + 1.5]} seed={7} scale={1.4} litRef={rLit} fadeRef={fadeRef} />
       <Flame scene={flame.scene} pos={[-9.5, 2.4, DOOR_Z + 1.5]} seed={3} scale={1.4} litRef={lLit} fadeRef={fadeRef} />
-      {/* eyelid — two black panels that close to black, then split open to reveal the hero */}
-      <mesh ref={lidTop} position={[0, LID_TOP_Y, LID_Z]} renderOrder={20}><planeGeometry args={[80, 34]} /><meshBasicMaterial color="#04060c" transparent opacity={0} toneMapped={false} depthTest={false} depthWrite={false} /></mesh>
-      <mesh ref={lidBot} position={[0, LID_BOT_Y, LID_Z]} renderOrder={20}><planeGeometry args={[80, 34]} /><meshBasicMaterial color="#04060c" transparent opacity={0} toneMapped={false} depthTest={false} depthWrite={false} /></mesh>
     </group>
   );
 }
 
 useGLTF.preload('/models/gothic-door.glb', true);
 useGLTF.preload('/models/knight2.glb', true);
+
+function HologramText() {
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 320;
+    const ctx = c.getContext('2d')!;
+    ctx.clearRect(0, 0, c.width, c.height);
+    ctx.shadowColor = '#4FC3F7';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowBlur = 24;
+    ctx.fillStyle = 'rgba(159, 228, 255, 0.85)';
+    ctx.font = '400 42px "Chakra Petch", sans-serif';
+    ctx.letterSpacing = '6px';
+    ctx.fillText('PLACE YOUR HAND', c.width / 2, 100);
+    ctx.shadowBlur = 16;
+    ctx.fillStyle = 'rgba(79, 195, 247, 0.7)';
+    ctx.font = '300 34px "Chakra Petch", sans-serif';
+    ctx.fillText('FOR WHAT YOU SEEK', c.width / 2, 200);
+    const tex = new THREE.CanvasTexture(c);
+    tex.needsUpdate = true; return tex;
+  }, []);
+  const ref = useRef<THREE.Sprite>(null!);
+  useFrame((state) => {
+    if (!ref.current) return;
+    const on = introState.reveal;
+    ref.current.material.opacity = on * (0.6 + 0.25 * Math.sin(state.clock.elapsedTime * 1.2));
+    ref.current.position.y = -0.3 + Math.sin(state.clock.elapsedTime * 0.7) * 0.06;
+  });
+  return (
+    <sprite ref={ref} position={[0, -0.2, 0]} scale={[5.8, 1.8, 1]}>
+      <spriteMaterial map={tex} transparent depthTest={false} opacity={0} blending={THREE.AdditiveBlending} toneMapped={false} />
+    </sprite>
+  );
+}
 
 // holographic light projected up from the central object — appears once the hero is revealed
 function Hologram() {
@@ -564,6 +640,7 @@ function Hologram() {
           </mesh>
         ))}
       </group>
+      <HologramText />
       <pointLight position={[0, 0.5, 0]} intensity={5} distance={9} decay={2} color="#4FC3F7" />
     </group>
   );
@@ -580,37 +657,167 @@ export function DoubleDungeon() {
       <EB fallback={null}><Smoke /></EB>
       {/* holographic projection from the central object */}
       <EB fallback={null}><Hologram /></EB>
-      <SafeModel url="/models/throne.glb" size={THRONE_H} position={[0, 1.2, -47]} rotation={[0, 0, 0]} />
-      {/* two knights flanking the chair */}
-      <SafeModel url="/models/knight.glb" size={CHAR(0.5)} position={[-9, 0, -44]} rotation={[0, 0.12, 0]} />
-      <SafeModel url="/models/knight.glb" size={CHAR(0.5)} position={[9, 0, -44]} rotation={[0, -0.12, 0]} />
+      <group onClick={(e) => { e.stopPropagation(); playGateOpen(); navigatePanel('resume'); }}
+        onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+        onPointerOut={() => { document.body.style.cursor = 'default'; }}>
+        <SafeModel url="/models/throne.glb" size={THRONE_H} position={[0, 1.2, -47]} rotation={[0, 0, 0]} />
+      </group>
+      {/* two knights flanking the chair — left = GitHub, right = LinkedIn */}
+      <group onClick={(e) => { e.stopPropagation(); playClick(); window.open('https://github.com/Alistair77', '_blank'); }}
+        onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+        onPointerOut={() => { document.body.style.cursor = 'default'; }}>
+        <SafeModel url="/models/knight.glb" size={CHAR(0.5)} position={[-9, 0, -44]} rotation={[0, 0.12, 0]} />
+        <SocialLabel label="GitHub" mark="GH" position={[-9, 7.1, -44]} />
+      </group>
+      <group onClick={(e) => { e.stopPropagation(); playClick(); window.open('https://linkedin.com/in/alistair77', '_blank'); }}
+        onPointerOver={(e) => { e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+        onPointerOut={() => { document.body.style.cursor = 'default'; }}>
+        <SafeModel url="/models/knight2.glb" size={CHAR(0.5)} position={[9, 0, -44]} rotation={[0, -0.12, 0]} />
+        <SocialLabel label="LinkedIn" mark="in" position={[9, 7.1, -44]} />
+      </group>
       {/* king — glowing eyes with light within the head */}
       <mesh position={[-0.3, HEAD_Y, HEAD_Z]}><sphereGeometry args={[0.1, 12, 12]} /><meshBasicMaterial color="#cff4ff" toneMapped={false} /></mesh>
       <mesh position={[0.3, HEAD_Y, HEAD_Z]}><sphereGeometry args={[0.1, 12, 12]} /><meshBasicMaterial color="#cff4ff" toneMapped={false} /></mesh>
       <pointLight position={[0, HEAD_Y + 0.1, HEAD_Z - 0.15]} intensity={9} distance={5.5} decay={2} color="#8fd8ff" />
       <pointLight position={[0, HEAD_Y + 0.2, HEAD_Z + 0.5]} intensity={4} distance={4} decay={2} color="#8fd8ff" />
-      {PLACE.map(({ m, x, z, size, faceCam }, i) => (
-        <group key={m}>
-          <mesh position={[x, 0.22, z]}><cylinderGeometry args={[1.9, 2.1, 0.45, 24]} /><meshStandardMaterial color="#2a3644" roughness={0.9} /></mesh>
-          <SafeModel url={`/models/${m}.glb`} size={size} position={[x, 0.45, z]} rotation={[0, faceCam ? rand(i, 0.1) - 0.05 : yawToC(x, z), 0]} />
-          <pointLight position={[x, 0.45 + size * 0.75, z + 1.2]} intensity={7} distance={10} decay={2} color="#8ad4ff" />
-          {/* tablet glow — light sits on the model, no floating panel */}
-          <pointLight position={[x + TABLET[0], 0.45 + size * TABLET[1], z + TABLET[2]]} intensity={5} distance={3.2} decay={2} color="#9ff0ff" />
-        </group>
-      ))}
-      {RING.map((m, i) => {
-        const th = (RING_DEG[i] * Math.PI) / 180;
-        const x = Math.sin(th) * RING_R, z = -26 + Math.cos(th) * RING_R;
+      {PLACE.map(({ m, x, z, size, faceCam, chamber, lazy }, i) => {
+        const model = <SafeModel url={`/models/${m}.glb`} size={size} position={[x, 0.45, z]} rotation={[0, faceCam ? rand(i, 0.1) - 0.05 : yawToC(x, z), 0]} />;
         return (
-          <group key={i} onClick={m === 'statue-horn' ? (e: any) => { e.stopPropagation(); toggleMusic(); } : undefined}>
-            <SafeModel url={`/models/${m}.glb`} size={CHAR(m === 'knight' ? 0.47 : 0.45)} position={[x, PLAT_Y, z]} rotation={[0, yawToC(x, z), 0]} />
-            <pointLight position={[x * 0.9, PLAT_Y + 4.6, z * 0.9 - 2.6]} intensity={6} distance={9} decay={2} color="#79c8ff" />
-          </group>
+        <group key={m} onClick={(e) => { if (!chamber) return; e.stopPropagation(); playSwoosh(); navigatePanel(chamber); }}
+          onPointerOver={(e) => { if (!chamber) return; e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+          onPointerOut={() => { if (chamber) document.body.style.cursor = 'default'; }}>
+          <mesh position={[x, 0.22, z]}><cylinderGeometry args={[1.9, 2.1, 0.45, 24]} /><meshStandardMaterial color="#2a3644" roughness={0.9} /></mesh>
+          {lazy ? <LazySafeModel url={`/models/${m}.glb`} size={size} position={[x, 0.45, z]} rotation={[0, faceCam ? rand(i, 0.1) - 0.05 : yawToC(x, z), 0]} /> : model}
+          <pointLight position={[x, 0.45 + size * 0.75, z + 1.2]} intensity={7} distance={10} decay={2} color="#8ad4ff" />
+          <pointLight position={[x + TABLET[0], 0.45 + size * TABLET[1], z + TABLET[2]]} intensity={5} distance={3.2} decay={2} color="#9ff0ff" />
+          {chamber && <StatueLabel label={CHAMBERS.find((c) => c.key === chamber)?.label ?? 'Resume'} position={[x, 0.45 + size * 1.6, z]} />}
+        </group>
         );
       })}
+      {PILLAR_GAPS.map(({ m, x, z, size, chamber, labelOverride, musicToggle }, i) => (
+        <group key={`gap-${i}`}
+          onClick={(e) => {
+            if (musicToggle) { e.stopPropagation(); toggleMusic(); playClick(); return; }
+            if (!chamber) return; e.stopPropagation(); playSwoosh(); navigatePanel(chamber);
+          }}
+          onPointerOver={(e) => { if (!chamber && !musicToggle) return; e.stopPropagation(); document.body.style.cursor = 'pointer'; }}
+          onPointerOut={() => { if (chamber || musicToggle) document.body.style.cursor = 'default'; }}>
+          <mesh position={[x, PLAT_Y, z]}><cylinderGeometry args={[1.55, 1.72, 0.36, 24]} /><meshStandardMaterial color="#26323f" roughness={0.94} /></mesh>
+          <SafeModel url={`/models/${m}.glb`} size={size} position={[x, PLAT_Y + 0.12, z]} rotation={[0, yawToC(x, z), 0]} />
+          <pointLight position={[x, PLAT_Y + 4.2, z + 1.1]} intensity={4.8} distance={8} decay={2} color="#73caff" />
+          {(chamber || musicToggle) && <StatueLabel label={labelOverride ?? (chamber ? CHAMBERS.find((c) => c.key === chamber)?.label ?? '' : 'Music')} position={[x, PLAT_Y + size * 1.4, z]} />}
+        </group>
+      ))}
+
     </group>
   );
 }
 
-['knight', 'throne', 'statue-blue', 'statue-angel1', 'statue-angel2', 'statue-stone'].forEach((n) => useGLTF.preload(`/models/${n}.glb`, true));
+function createLabelTexture(label: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 384; c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, c.width, c.height);
+  const grd = ctx.createLinearGradient(0, 0, c.width, 0);
+  grd.addColorStop(0, 'rgba(4,10,18,0)');
+  grd.addColorStop(0.16, 'rgba(4,10,18,0.82)');
+  grd.addColorStop(0.84, 'rgba(4,10,18,0.82)');
+  grd.addColorStop(1, 'rgba(4,10,18,0)');
+  ctx.fillStyle = grd;
+  ctx.fillRect(0, 26, c.width, 76);
+  ctx.strokeStyle = 'rgba(138,212,255,0.62)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(64, 30); ctx.lineTo(c.width - 64, 30);
+  ctx.moveTo(64, 98); ctx.lineTo(c.width - 64, 98);
+  ctx.stroke();
+  ctx.fillStyle = '#bceeff';
+  ctx.font = '600 34px "Chakra Petch", sans-serif';
+  ctx.letterSpacing = '4px';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#38c6ff';
+  ctx.shadowBlur = 14;
+  ctx.fillText(label.toUpperCase(), c.width / 2, 66);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function StatueLabel({ label, position }: { label: string; position: [number, number, number] }) {
+  const tex = useMemo(() => createLabelTexture(label), [label]);
+  const ref = useRef<THREE.Sprite>(null!);
+  useFrame((state) => {
+    if (!ref.current) return;
+    const t = state.clock.elapsedTime;
+    ref.current.position.y = position[1] + Math.sin(t * 1.4) * 0.12;
+    ref.current.material.opacity = 0.82 + Math.sin(t * 2.2) * 0.12;
+  });
+  return (
+    <sprite ref={ref} position={position} scale={[4.2, 1.4, 1]}>
+      <spriteMaterial map={tex} transparent depthTest={false} opacity={0.9} />
+    </sprite>
+  );
+}
+
+function createSocialTexture(label: string, mark: string): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 384; c.height = 128;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, c.width, c.height);
+  ctx.fillStyle = 'rgba(4,10,18,0.82)';
+  roundRect(ctx, 36, 24, 312, 80, 40);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(138,212,255,0.78)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(96, 64, 26, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(56,198,255,0.16)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(138,212,255,0.75)';
+  ctx.stroke();
+  ctx.fillStyle = '#e8fbff';
+  ctx.font = '700 22px "Chakra Petch", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = '#38c6ff';
+  ctx.shadowBlur = 12;
+  ctx.fillText(mark, 96, 64);
+  ctx.shadowBlur = 10;
+  ctx.font = '600 28px "Chakra Petch", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(label.toUpperCase(), 138, 66);
+  const tex = new THREE.CanvasTexture(c);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function SocialLabel({ label, mark, position }: { label: string; mark: string; position: [number, number, number] }) {
+  const tex = useMemo(() => createSocialTexture(label, mark), [label, mark]);
+  const ref = useRef<THREE.Sprite>(null!);
+  useFrame((state) => {
+    if (!ref.current) return;
+    const t = state.clock.elapsedTime;
+    ref.current.position.y = position[1] + Math.sin(t * 1.2) * 0.09;
+    ref.current.material.opacity = 0.84 + Math.sin(t * 2.1) * 0.1;
+  });
+  return (
+    <sprite ref={ref} position={position} scale={[3.25, 1.08, 1]}>
+      <spriteMaterial map={tex} transparent depthTest={false} opacity={0.92} />
+    </sprite>
+  );
+}
+
+['knight', 'knight2', 'throne', 'statue-blue', 'statue-horn', 'statue-angel1', 'statue-angel2', 'statue-stone'].forEach((n) => useGLTF.preload(`/models/${n}.glb`, true));
 useGLTF.preload('/models/flame.glb', true);
