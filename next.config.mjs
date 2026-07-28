@@ -1,7 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'export',
+  basePath: '/Alistair',
+  assetPrefix: '/Alistair/',
   reactStrictMode: true,
-  outputFileTracingRoot: import.meta.dirname,
+  images: { unoptimized: true },
   transpilePackages: ['three'],
   webpack: (config) => {
     config.resolve.alias = { ...(config.resolve.alias || {}), 'hls.js': false };
